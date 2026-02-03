@@ -26,7 +26,7 @@ Internal scripts currently embed raw URLs for repo content (Gitee in this fork),
   - `PHS_REPO_URL` (full repo URL) is parsed to derive `PHS_RAW_BASE`.
   - Provider tuple: `PHS_REPO_PROVIDER`, `PHS_REPO_OWNER`, `PHS_REPO_NAME`, `PHS_REPO_REF`.
 - **Precedence**: `PHS_RAW_BASE` > `PHS_REPO_URL` > provider tuple > interactive prompt > default base.
-- **Interactive prompts**: Use whiptail (with timeout) when available; fall back to `read -t` for headless usage. Prompt only in build.func CT flows and only when interactive (skip when `PHS_NONINTERACTIVE=1` or `PHS_SILENT=1`). Timeout defaults to 30s and uses the current repo base.
+- **Interactive prompts**: Use whiptail (with timeout) when available; fall back to `read -t` for headless usage. Prompt only in build.func CT flows and only when interactive (skip when `PHS_NONINTERACTIVE=1` or `PHS_SILENT=1`). Timeout defaults to 30s via `PHS_SOURCE_TIMEOUT` and uses the current repo base.
 - **Diagnostics**: Reuse the existing DNS resolution pattern (getent + ok/fail). Add a lightweight access check to a known internal file (e.g., `${PHS_RAW_BASE}misc/core.func`). On failure, warn and fall back to the default base. Do not change network_check behavior inside install/alpine scripts.
 - **UI contract**: Define environment variables (`PHS_REPO_PROVIDER`, `PHS_REPO_OWNER`, `PHS_REPO_NAME`, `PHS_REPO_REF`, `PHS_REPO_URL`, `PHS_RAW_BASE`, `PHS_NONINTERACTIVE`) so any UI can pass settings to scripts without prompts.
 - **Scope boundary**: Replace executable internal fetches in `ct/`, `vm/`, `tools/`, `misc/`, and `install/` paths; leave comment-only references alone except where docs/examples explicitly describe how to run scripts.

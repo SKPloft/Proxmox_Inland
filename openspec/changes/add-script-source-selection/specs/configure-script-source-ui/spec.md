@@ -28,3 +28,15 @@ The web UI SHALL generate commands or execution parameters that pass the source 
 #### Scenario: No custom parameters
 - **WHEN** the user uses the default source
 - **THEN** the generated command runs without additional source parameters
+
+#### Scenario: Raw base selection
+- **WHEN** the user provides a raw base directly
+- **THEN** the generated command includes `PHS_RAW_BASE=<value>` and does not include provider tuple fields
+
+#### Scenario: Repo URL selection
+- **WHEN** the user provides a full repository URL
+- **THEN** the generated command includes `PHS_REPO_URL=<value>` and does not include provider tuple fields
+
+#### Scenario: Provider tuple selection
+- **WHEN** the user provides provider, owner, repo, and ref
+- **THEN** the generated command includes `PHS_REPO_PROVIDER`, `PHS_REPO_OWNER`, `PHS_REPO_NAME`, and `PHS_REPO_REF`

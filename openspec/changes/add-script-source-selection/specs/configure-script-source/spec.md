@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Source Selection Inputs
-The system SHALL accept script source configuration as either a direct raw base (`PHS_RAW_BASE`), a full repo URL (`PHS_REPO_URL`), or a provider tuple (`PHS_REPO_PROVIDER`, `PHS_REPO_OWNER`, `PHS_REPO_NAME`, `PHS_REPO_REF`) for supported providers (GitHub, Gitee), and derive a canonical base raw-content endpoint.
+The system SHALL accept script source configuration as either a direct raw base (`PHS_RAW_BASE`), a full repo URL (`PHS_REPO_URL`), or a provider tuple (`PHS_REPO_PROVIDER`, `PHS_REPO_OWNER`, `PHS_REPO_NAME`, `PHS_REPO_REF`) for supported providers (GitHub, Gitee), and derive a canonical base raw-content endpoint. The system SHALL normalize the resolved base to ensure a single trailing slash and SHALL export the final value in `PHS_RAW_BASE` for downstream downloads.
 
 #### Scenario: Provider tuple input
 - **WHEN** the user provides provider, owner, repo, and ref
@@ -11,6 +11,10 @@ The system SHALL accept script source configuration as either a direct raw base 
 - **WHEN** the user provides a supported full repository URL
 - **THEN** the system parses it and derives the canonical base endpoint
 
+#### Scenario: Full URL with ref
+- **WHEN** the user provides a repository URL that includes `/tree/<ref>`
+- **THEN** the system uses that ref when building the base endpoint
+
 #### Scenario: Raw base override
 - **WHEN** `PHS_RAW_BASE` is provided
 - **THEN** the system uses it directly without further parsing
@@ -19,12 +23,35 @@ The system SHALL accept script source configuration as either a direct raw base 
 - **WHEN** `PHS_RAW_BASE` and provider tuple inputs are both set
 - **THEN** `PHS_RAW_BASE` takes precedence
 
+#### Scenario: URL precedence
+- **WHEN** `PHS_REPO_URL` and provider tuple inputs are both set
+- **THEN** `PHS_REPO_URL` takes precedence
+
+#### Scenario: Raw base normalization
+- **WHEN** `PHS_RAW_BASE` is provided without a trailing slash
+- **THEN** the system normalizes it to include a single trailing slash
+
+### Requirement: Input Validation and Fallback
+If the provided source inputs are unsupported or unparseable, the system SHALL warn the user and fall back to the default base endpoint. The system SHALL avoid prompting in non-interactive or silent modes.
+
+#### Scenario: Unsupported provider
+- **WHEN** `PHS_REPO_PROVIDER` is not GitHub or Gitee
+- **THEN** the system warns and falls back to the default base endpoint
+
+#### Scenario: Unparseable URL
+- **WHEN** `PHS_REPO_URL` does not match a supported GitHub or Gitee URL format
+- **THEN** the system warns and falls back to the default base endpoint
+
 ### Requirement: Defaults and Prompting
-The system SHALL default to the current repository base when no explicit source is provided and SHALL prompt for source selection before `start()` in interactive CT scripts. The prompt MUST support a configurable timeout with a default of 30 seconds; on timeout, the system MUST use the default base. The system MUST skip prompts when `PHS_NONINTERACTIVE=1` or `PHS_SILENT=1`.
+The system SHALL default to the current repository base when no explicit source is provided and SHALL prompt for source selection before `start()` in interactive CT scripts. The prompt MUST support a configurable timeout with a default of 30 seconds via `PHS_SOURCE_TIMEOUT`; on timeout, the system MUST use the default base. The system MUST skip prompts when `PHS_NONINTERACTIVE=1` or `PHS_SILENT=1`.
 
 #### Scenario: Prompt timeout
 - **WHEN** no source parameters are provided and the prompt times out
 - **THEN** the system proceeds with the default base endpoint
+
+#### Scenario: Custom prompt timeout
+- **WHEN** `PHS_SOURCE_TIMEOUT` is set
+- **THEN** the prompt uses that timeout value (in seconds)
 
 #### Scenario: Non-interactive execution
 - **WHEN** non-interactive parameters are provided
