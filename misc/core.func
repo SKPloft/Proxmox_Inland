@@ -448,7 +448,7 @@ silent() {
   if [[ $rc -ne 0 ]]; then
     # Source explain_exit_code if needed
     if ! declare -f explain_exit_code >/dev/null 2>&1; then
-      source <(curl -fsSL https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/misc/error_handler.func)
+      source <(curl -fsSL https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/misc/error_handler.func)
     fi
 
     local explanation
