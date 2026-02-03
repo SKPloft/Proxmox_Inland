@@ -18,4 +18,5 @@ Internal scripts and docs currently hardcode the Gitee raw base, while the web U
 - Frontend: `frontend/src/app/scripts/_components/script-items/install-command.tsx`, `frontend/src/app/scripts/_components/script-items/buttons.tsx`.
 - Docs/templates/JSON: `docs/contribution/*`, `docs/guides/*`, `docs/DEV_MODE.md`, `docs/misc/build.func/*`, `README.md`, templates under `docs/contribution/templates_*`, and JSON command text under `frontend/public/json`.
 - Workflow: `.github/workflows/push-to-gitea.yaml`.
+- Validation: OpenSpec validation runs locally; runtime script checks run on the Proxmox VE host via SSH.
 - External dependency note: ProxmoxVE-Local UI is separate; this proposal defines the parameter contract it should follow.

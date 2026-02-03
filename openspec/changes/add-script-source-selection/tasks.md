@@ -9,8 +9,9 @@
 - [ ] 1.8 Update docs and JSON command examples that embed raw URLs to include the new `PHS_*` parameters.
 
 ## 2. Validation
-- [ ] 2.1 Run a CT script interactively and confirm the prompt/timeout uses the default base and diagnostics fallback works.
-- [ ] 2.2 Run a CT script with non-interactive parameters (`PHS_NONINTERACTIVE=1` and `PHS_REPO_*` or `PHS_RAW_BASE`) and confirm no prompt.
-- [ ] 2.3 Run a VM or tools script with `PHS_RAW_BASE` override and confirm it sources `misc/api.func` or `misc/core.func` from the selected base.
-- [ ] 2.4 Verify UI-generated command includes `PHS_*` parameters and source links match the selection.
-- [ ] 2.5 Spot-check doc/JSON command examples to ensure they include the new `PHS_*` parameters.
+- [ ] 2.1 Run `openspec validate add-script-source-selection --strict` locally.
+- [ ] 2.2 Run a CT script interactively on the Proxmox VE host and confirm the prompt/timeout uses the default base and diagnostics fallback works.
+- [ ] 2.3 Run a CT script with non-interactive parameters (`PHS_NONINTERACTIVE=1` and `PHS_REPO_*` or `PHS_RAW_BASE`) on the Proxmox VE host and confirm no prompt.
+- [ ] 2.4 Run a VM or tools script with `PHS_RAW_BASE` override on the Proxmox VE host and confirm it sources `misc/api.func` or `misc/core.func` from the selected base.
+- [ ] 2.5 Verify UI-generated command includes `PHS_*` parameters and source links match the selection.
+- [ ] 2.6 Spot-check doc/JSON command examples to ensure they include the new `PHS_*` parameters.
