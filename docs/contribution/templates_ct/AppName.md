@@ -38,25 +38,25 @@
 ### 1.2 **Import Functions**
 
 - Import the build.func file.
-- When developing your own script, change the URL to your own repository.
-
-> [!IMPORTANT]
-> You also need to change all apperances of this URL in `misc/build.func` and `misc/install.func`
+- For development on your own branch, set `PHS_RAW_BASE` (or `PHS_REPO_URL`) when running the script instead of editing source URLs.
 
 Example for development:
 
 ```bash
-source <(curl -fsSL https://raw.githubusercontent.com/[USER]/[REPO]/refs/heads/[BRANCH]/misc/build.func)
+PHS_NONINTERACTIVE=1 PHS_RAW_BASE="https://raw.githubusercontent.com/[USER]/[REPO]/refs/heads/[BRANCH]/" \
+  bash -c "$(curl -fsSL https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/ct/AppName.sh)"
 ```
 
-Final script:
+Final script (source line excerpt):
 
 ```bash
-source <(curl -fsSL https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/misc/build.func)
+PHS_RAW_BASE="${PHS_RAW_BASE:-https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/}"
+PHS_RAW_BASE="${PHS_RAW_BASE%/}/"
+source <(curl -fsSL ${PHS_RAW_BASE}misc/build.func)
 ```
 
 > [!CAUTION]
-> Before opening a Pull Request, change the URLs to point to the community-scripts repo.
+> Before opening a Pull Request, remove any temporary overrides and avoid committing hardcoded source changes.
 
 ### 1.3 **Metadata**
 

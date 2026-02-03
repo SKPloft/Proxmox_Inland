@@ -100,7 +100,7 @@ df -h
 **Simplest form:**
 
 ```bash
-var_hostname=myserver bash -c "$(curl -fsSL https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/ct/debian.sh)"
+var_hostname=myserver PHS_NONINTERACTIVE=1 PHS_RAW_BASE="https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/" bash -c "$(curl -fsSL https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/ct/debian.sh)"
 ```
 
 ### Complete Configuration Example
@@ -142,7 +142,7 @@ var_ram=4096 \
 var_hostname=web-server \
 var_net=192.168.1.100/24-192.168.1.150/24 \
 var_gateway=192.168.1.1 \
-  bash -c "$(curl -fsSL https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/ct/debian.sh)"
+  PHS_NONINTERACTIVE=1 PHS_RAW_BASE="https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/" bash -c "$(curl -fsSL https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/ct/debian.sh)"
 
 # The script will:
 # 1. Ping 192.168.1.100 - if responds, skip

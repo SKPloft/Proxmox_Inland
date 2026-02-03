@@ -26,6 +26,143 @@
 # SECTION 1: INITIALIZATION & CORE VARIABLES
 # ==============================================================================
 
+# ==============================================================================
+# SCRIPT SOURCE CONFIGURATION
+# ==============================================================================
+PHS_DEFAULT_PROVIDER="gitee"
+PHS_DEFAULT_OWNER="gitdumpkpppp"
+PHS_DEFAULT_REPO="proxmoxve_inland"
+PHS_DEFAULT_REF="main"
+PHS_DEFAULT_RAW_BASE="https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/"
+
+phs_normalize_raw_base() {
+  local base="${1:-}"
+  [[ -z "$base" ]] && return 1
+  base="${base%/}/"
+  printf "%s" "$base"
+}
+
+phs_build_raw_base() {
+  local provider="${1,,}"
+  local owner="$2"
+  local repo="$3"
+  local ref="$4"
+
+  case "$provider" in
+  github)
+    printf "https://raw.githubusercontent.com/%s/%s/%s/" "$owner" "$repo" "$ref"
+    ;;
+  gitee)
+    printf "https://gitee.com/%s/%s/raw/%s/" "$owner" "$repo" "$ref"
+    ;;
+  *)
+    return 1
+    ;;
+  esac
+}
+
+phs_infer_provider_from_base() {
+  local base="${1:-}"
+  case "$base" in
+  https://raw.githubusercontent.com/*) printf "%s" "github" ;;
+  https://gitee.com/*/raw/*) printf "%s" "gitee" ;;
+  *) printf "%s" "" ;;
+  esac
+}
+
+phs_parse_repo_url() {
+  local url="$1"
+  local provider=""
+  local owner=""
+  local repo=""
+  local ref=""
+  local rest=""
+
+  if [[ "$url" =~ ^https?://(www\.)?github\.com/([^/]+)/([^/]+)(/.*)?$ ]]; then
+    provider="github"
+    owner="${BASH_REMATCH[2]}"
+    repo="${BASH_REMATCH[3]}"
+    rest="${BASH_REMATCH[4]}"
+  elif [[ "$url" =~ ^https?://(www\.)?gitee\.com/([^/]+)/([^/]+)(/.*)?$ ]]; then
+    provider="gitee"
+    owner="${BASH_REMATCH[2]}"
+    repo="${BASH_REMATCH[3]}"
+    rest="${BASH_REMATCH[4]}"
+  else
+    return 1
+  fi
+
+  repo="${repo%.git}"
+  if [[ "$rest" =~ ^/(tree|blob)/([^/]+) ]]; then
+    ref="${BASH_REMATCH[2]}"
+  fi
+
+  printf "%s|%s|%s|%s" "$provider" "$owner" "$repo" "$ref"
+}
+
+phs_has_source_override() {
+  [[ -n "${PHS_RAW_BASE:-}" || -n "${PHS_REPO_URL:-}" || -n "${PHS_REPO_PROVIDER:-}" || -n "${PHS_REPO_OWNER:-}" || -n "${PHS_REPO_NAME:-}" || -n "${PHS_REPO_REF:-}" ]]
+}
+
+phs_source_warn() {
+  local message="$1"
+  if declare -f msg_error >/dev/null 2>&1; then
+    msg_error "$message"
+  else
+    echo "Warning: $message" >&2
+  fi
+}
+
+phs_resolve_raw_base() {
+  PHS_SOURCE_TIMEOUT="${PHS_SOURCE_TIMEOUT:-30}"
+
+  local base=""
+  local provider=""
+  local owner=""
+  local repo=""
+  local ref=""
+  local parsed=""
+
+  if [[ -n "${PHS_RAW_BASE:-}" ]]; then
+    base="$(phs_normalize_raw_base "$PHS_RAW_BASE")"
+    provider="$(phs_infer_provider_from_base "$base")"
+  elif [[ -n "${PHS_REPO_URL:-}" ]]; then
+    if parsed="$(phs_parse_repo_url "$PHS_REPO_URL")"; then
+      IFS='|' read -r provider owner repo ref <<<"$parsed"
+      ref="${ref:-${PHS_REPO_REF:-$PHS_DEFAULT_REF}}"
+      if ! base="$(phs_build_raw_base "$provider" "$owner" "$repo" "$ref")"; then
+        phs_source_warn "Unsupported provider in PHS_REPO_URL. Falling back to default source."
+        base="$PHS_DEFAULT_RAW_BASE"
+        provider="$PHS_DEFAULT_PROVIDER"
+      fi
+    else
+      phs_source_warn "Unparseable PHS_REPO_URL. Falling back to default source."
+      base="$PHS_DEFAULT_RAW_BASE"
+      provider="$PHS_DEFAULT_PROVIDER"
+    fi
+  elif [[ -n "${PHS_REPO_PROVIDER:-}" || -n "${PHS_REPO_OWNER:-}" || -n "${PHS_REPO_NAME:-}" || -n "${PHS_REPO_REF:-}" ]]; then
+    provider="${PHS_REPO_PROVIDER:-$PHS_DEFAULT_PROVIDER}"
+    owner="${PHS_REPO_OWNER:-$PHS_DEFAULT_OWNER}"
+    repo="${PHS_REPO_NAME:-$PHS_DEFAULT_REPO}"
+    ref="${PHS_REPO_REF:-$PHS_DEFAULT_REF}"
+    if ! base="$(phs_build_raw_base "$provider" "$owner" "$repo" "$ref")"; then
+      phs_source_warn "Unsupported provider in PHS_REPO_PROVIDER. Falling back to default source."
+      base="$PHS_DEFAULT_RAW_BASE"
+      provider="$PHS_DEFAULT_PROVIDER"
+    fi
+  else
+    base="$PHS_DEFAULT_RAW_BASE"
+    provider="$PHS_DEFAULT_PROVIDER"
+  fi
+
+  base="$(phs_normalize_raw_base "$base")"
+  export PHS_RAW_BASE="$base"
+  export PHS_REPO_PROVIDER_SELECTED="$provider"
+  export PHS_SOURCE_TIMEOUT
+}
+
+phs_resolve_raw_base
+
 # ------------------------------------------------------------------------------
 # variables()
 #
@@ -80,19 +217,174 @@ variables() {
   fi
 }
 
-source <(curl -fsSL https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/misc/api.func)
+source <(curl -fsSL "${PHS_RAW_BASE}misc/api.func")
 
 if command -v curl >/dev/null 2>&1; then
-  source <(curl -fsSL https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/misc/core.func)
-  source <(curl -fsSL https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/misc/error_handler.func)
+  source <(curl -fsSL "${PHS_RAW_BASE}misc/core.func")
+  source <(curl -fsSL "${PHS_RAW_BASE}misc/error_handler.func")
   load_functions
   catch_errors
 elif command -v wget >/dev/null 2>&1; then
-  source <(wget -qO- https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/misc/core.func)
-  source <(wget -qO- https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/misc/error_handler.func)
+  source <(wget -qO- "${PHS_RAW_BASE}misc/core.func")
+  source <(wget -qO- "${PHS_RAW_BASE}misc/error_handler.func")
   load_functions
   catch_errors
 fi
+
+phs_should_prompt_source() {
+  command -v pveversion >/dev/null 2>&1 || return 1
+  [[ -t 0 && -t 1 ]] || return 1
+  [[ "${PHS_NONINTERACTIVE:-0}" != "1" ]] || return 1
+  [[ "${PHS_SILENT:-0}" != "1" ]] || return 1
+  return 0
+}
+
+phs_prompt_source_selection() {
+  if ! phs_should_prompt_source; then
+    return 0
+  fi
+  if phs_has_source_override; then
+    return 0
+  fi
+
+  local timeout="${PHS_SOURCE_TIMEOUT:-30}"
+  local selection=""
+  local backtitle="Proxmox VE Helper Scripts"
+
+  if command -v whiptail >/dev/null 2>&1; then
+    selection=$(whiptail --backtitle "$backtitle" --title "SCRIPT SOURCE" --timeout "$timeout" --menu \
+      "Select script source (default after ${timeout}s):" 16 78 5 \
+      "default" "Default (${PHS_DEFAULT_PROVIDER}/${PHS_DEFAULT_OWNER}/${PHS_DEFAULT_REPO}@${PHS_DEFAULT_REF})" \
+      "github" "GitHub: community-scripts/ProxmoxVE (main)" \
+      "gitee" "Gitee: ${PHS_DEFAULT_OWNER}/${PHS_DEFAULT_REPO} (main)" \
+      "repo" "Custom repo URL (GitHub/Gitee)" \
+      "raw" "Custom raw base URL" 3>&1 1>&2 2>&3) || selection=""
+  else
+    read -r -t "$timeout" -p "Select script source [default/github/gitee/repo/raw]: " selection || selection=""
+  fi
+
+  case "$selection" in
+  "" | default)
+    PHS_RAW_BASE="$PHS_DEFAULT_RAW_BASE"
+    PHS_REPO_PROVIDER_SELECTED="$PHS_DEFAULT_PROVIDER"
+    ;;
+  github)
+    PHS_RAW_BASE="$(phs_build_raw_base "github" "community-scripts" "ProxmoxVE" "main")"
+    PHS_REPO_PROVIDER_SELECTED="github"
+    ;;
+  gitee)
+    PHS_RAW_BASE="$(phs_build_raw_base "gitee" "$PHS_DEFAULT_OWNER" "$PHS_DEFAULT_REPO" "$PHS_DEFAULT_REF")"
+    PHS_REPO_PROVIDER_SELECTED="gitee"
+    ;;
+  repo)
+    local repo_url=""
+    if command -v whiptail >/dev/null 2>&1; then
+      repo_url=$(whiptail --backtitle "$backtitle" --title "REPO URL" \
+        --inputbox "Enter GitHub/Gitee repository URL (optional /tree/<ref>):" 10 78 3>&1 1>&2 2>&3) || repo_url=""
+    else
+      read -r -p "Enter repo URL: " repo_url || repo_url=""
+    fi
+    if [[ -n "$repo_url" ]]; then
+      local parsed=""
+      if parsed="$(phs_parse_repo_url "$repo_url")"; then
+        local provider owner repo ref
+        IFS='|' read -r provider owner repo ref <<<"$parsed"
+        ref="${ref:-$PHS_DEFAULT_REF}"
+        if PHS_RAW_BASE="$(phs_build_raw_base "$provider" "$owner" "$repo" "$ref")"; then
+          PHS_REPO_PROVIDER_SELECTED="$provider"
+        else
+          phs_source_warn "Unsupported provider in repo URL. Using default source."
+          PHS_RAW_BASE="$PHS_DEFAULT_RAW_BASE"
+          PHS_REPO_PROVIDER_SELECTED="$PHS_DEFAULT_PROVIDER"
+        fi
+      else
+        phs_source_warn "Unparseable repo URL. Using default source."
+        PHS_RAW_BASE="$PHS_DEFAULT_RAW_BASE"
+        PHS_REPO_PROVIDER_SELECTED="$PHS_DEFAULT_PROVIDER"
+      fi
+    else
+      PHS_RAW_BASE="$PHS_DEFAULT_RAW_BASE"
+      PHS_REPO_PROVIDER_SELECTED="$PHS_DEFAULT_PROVIDER"
+    fi
+    ;;
+  raw)
+    local raw_base=""
+    if command -v whiptail >/dev/null 2>&1; then
+      raw_base=$(whiptail --backtitle "$backtitle" --title "RAW BASE" \
+        --inputbox "Enter raw base URL (ending with /):" 10 78 3>&1 1>&2 2>&3) || raw_base=""
+    else
+      read -r -p "Enter raw base URL: " raw_base || raw_base=""
+    fi
+    if [[ -n "$raw_base" ]]; then
+      PHS_RAW_BASE="$(phs_normalize_raw_base "$raw_base")"
+      PHS_REPO_PROVIDER_SELECTED="$(phs_infer_provider_from_base "$PHS_RAW_BASE")"
+    else
+      PHS_RAW_BASE="$PHS_DEFAULT_RAW_BASE"
+      PHS_REPO_PROVIDER_SELECTED="$PHS_DEFAULT_PROVIDER"
+    fi
+    ;;
+  esac
+
+  PHS_RAW_BASE="$(phs_normalize_raw_base "$PHS_RAW_BASE")"
+  export PHS_RAW_BASE
+  export PHS_REPO_PROVIDER_SELECTED
+}
+
+phs_run_source_diagnostics() {
+  local base="${PHS_RAW_BASE:-}"
+  local default_base="$PHS_DEFAULT_RAW_BASE"
+  local host=""
+  local resolved_ip=""
+  local dns_failed=false
+  local access_failed=false
+
+  host="${base#*://}"
+  host="${host%%/*}"
+  resolved_ip=$(getent hosts "$host" | awk '{print $1}' | head -n1)
+
+  if [[ -z "$resolved_ip" ]]; then
+    dns_failed=true
+    msg_error "Source DNS: ${host} (${DNSFAIL})"
+  else
+    msg_ok "Source DNS: ${host} (${DNSOK})"
+  fi
+
+  if command -v curl >/dev/null 2>&1; then
+    if ! curl -fsSL "${base}misc/core.func" >/dev/null 2>&1; then
+      access_failed=true
+    fi
+  elif command -v wget >/dev/null 2>&1; then
+    if ! wget -qO- "${base}misc/core.func" >/dev/null 2>&1; then
+      access_failed=true
+    fi
+  else
+    access_failed=true
+  fi
+
+  if [[ "$access_failed" == true ]]; then
+    msg_error "Source access: ${host} (${DNSFAIL})"
+  else
+    msg_ok "Source access: ${host} (${DNSOK})"
+  fi
+
+  if [[ "$dns_failed" == true || "$access_failed" == true ]]; then
+    phs_source_warn "Source diagnostics failed. Falling back to default source."
+    PHS_RAW_BASE="$(phs_normalize_raw_base "$default_base")"
+    PHS_REPO_PROVIDER_SELECTED="$PHS_DEFAULT_PROVIDER"
+    export PHS_RAW_BASE
+    export PHS_REPO_PROVIDER_SELECTED
+    return 1
+  fi
+
+  return 0
+}
+
+phs_prepare_source_selection() {
+  [[ -n "${PHS_SOURCE_READY:-}" ]] && return 0
+  phs_prompt_source_selection
+  phs_run_source_diagnostics
+  PHS_SOURCE_READY=1
+}
 
 # ==============================================================================
 # SECTION 2: PRE-FLIGHT CHECKS & SYSTEM VALIDATION
@@ -3327,7 +3619,8 @@ configure_ssh_settings() {
 # - Otherwise: shows update/setting menu and runs update_script with cleanup
 # ------------------------------------------------------------------------------
 start() {
-  source <(curl -fsSL https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/misc/tools.func)
+  phs_prepare_source_selection
+  source <(curl -fsSL "${PHS_RAW_BASE}misc/tools.func")
   if command -v pveversion >/dev/null 2>&1; then
     install_script || return 0
     return 0
@@ -3459,15 +3752,16 @@ build_container() {
   TEMP_DIR=$(mktemp -d)
   pushd "$TEMP_DIR" >/dev/null
   if [ "$var_os" == "alpine" ]; then
-    export FUNCTIONS_FILE_PATH="$(curl -fsSL https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/misc/alpine-install.func)"
+    export FUNCTIONS_FILE_PATH="$(curl -fsSL "${PHS_RAW_BASE}misc/alpine-install.func")"
   else
-    export FUNCTIONS_FILE_PATH="$(curl -fsSL https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/misc/install.func)"
+    export FUNCTIONS_FILE_PATH="$(curl -fsSL "${PHS_RAW_BASE}misc/install.func")"
   fi
 
   # Core exports for install.func
   export DIAGNOSTICS="$DIAGNOSTICS"
   export RANDOM_UUID="$RANDOM_UUID"
   export SESSION_ID="$SESSION_ID"
+  export PHS_RAW_BASE="$PHS_RAW_BASE"
   export CACHER="$APT_CACHER"
   export CACHER_IP="$APT_CACHER_IP"
   export tz="$timezone"
@@ -3951,7 +4245,7 @@ EOF'
   set +Eeuo pipefail # Disable ALL error handling temporarily
   trap - ERR         # Remove ERR trap completely
 
-  lxc-attach -n "$CTID" -- bash -c "$(curl -fsSL https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/install/${var_install}.sh)"
+  lxc-attach -n "$CTID" -- bash -c "$(curl -fsSL "${PHS_RAW_BASE}install/${var_install}.sh")"
   local lxc_exit=$?
 
   set -Eeuo pipefail       # Re-enable error handling
@@ -4035,7 +4329,7 @@ EOF'
         if [[ "${DEV_MODE_MOTD:-false}" == "true" ]]; then
           echo -e "${TAB}${HOLD}${DGN}Setting up MOTD and SSH for debugging...${CL}"
           if pct exec "$CTID" -- bash -c "
-            source <(curl -fsSL https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/misc/install.func)
+            source <(curl -fsSL "${PHS_RAW_BASE}misc/install.func")
             declare -f motd_ssh >/dev/null 2>&1 && motd_ssh || true
           " >/dev/null 2>&1; then
             local ct_ip=$(pct exec "$CTID" ip a s dev eth0 2>/dev/null | awk '/inet / {print $2}' | cut -d/ -f1)

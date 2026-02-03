@@ -1,11 +1,41 @@
 #!/usr/bin/env bash
+PHS_RAW_BASE="${PHS_RAW_BASE:-}"
+if [[ -z "$PHS_RAW_BASE" ]]; then
+  if [[ -n "${PHS_REPO_URL:-}" ]]; then
+    if [[ "$PHS_REPO_URL" =~ ^https?://(www\.)?github\.com/([^/]+)/([^/]+)(/.*)?$ ]]; then
+      PHS_REPO_PROVIDER="github"
+      PHS_REPO_OWNER="${BASH_REMATCH[2]}"
+      PHS_REPO_NAME="${BASH_REMATCH[3]%.git}"
+      PHS_REPO_PATH="${BASH_REMATCH[4]}"
+    elif [[ "$PHS_REPO_URL" =~ ^https?://(www\.)?gitee\.com/([^/]+)/([^/]+)(/.*)?$ ]]; then
+      PHS_REPO_PROVIDER="gitee"
+      PHS_REPO_OWNER="${BASH_REMATCH[2]}"
+      PHS_REPO_NAME="${BASH_REMATCH[3]%.git}"
+      PHS_REPO_PATH="${BASH_REMATCH[4]}"
+    fi
+    if [[ -n "${PHS_REPO_PATH:-}" && "$PHS_REPO_PATH" =~ ^/(tree|blob)/([^/]+) ]]; then
+      PHS_REPO_REF="${PHS_REPO_REF:-${BASH_REMATCH[2]}}"
+    fi
+  fi
+  PHS_REPO_PROVIDER="${PHS_REPO_PROVIDER:-gitee}"
+  PHS_REPO_OWNER="${PHS_REPO_OWNER:-gitdumpkpppp}"
+  PHS_REPO_NAME="${PHS_REPO_NAME:-proxmoxve_inland}"
+  PHS_REPO_REF="${PHS_REPO_REF:-main}"
+  case "${PHS_REPO_PROVIDER,,}" in
+    github) PHS_RAW_BASE="https://raw.githubusercontent.com/${PHS_REPO_OWNER}/${PHS_REPO_NAME}/${PHS_REPO_REF}/" ;;
+    gitee) PHS_RAW_BASE="https://gitee.com/${PHS_REPO_OWNER}/${PHS_REPO_NAME}/raw/${PHS_REPO_REF}/" ;;
+    *) PHS_RAW_BASE="https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/" ;;
+  esac
+fi
+PHS_RAW_BASE="${PHS_RAW_BASE%/}/"
+
 
 # Copyright (c) 2021-2026 tteck
 # Author: tteck (tteckster)
 # License: MIT
 # https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
 
-source /dev/stdin <<<$(curl -fsSL https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/misc/api.func)
+source /dev/stdin <<<$(curl -fsSL ${PHS_RAW_BASE}misc/api.func)
 
 function header_info {
   clear
@@ -506,7 +536,7 @@ DESCRIPTION=$(
   cat <<EOF
 <div align='center'>
   <a href='https://Helper-Scripts.com' target='_blank' rel='noopener noreferrer'>
-    <img src='https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/misc/images/logo-81x112.png' alt='Logo' style='width:81px;height:112px;'/>
+    <img src='${PHS_RAW_BASE}misc/images/logo-81x112.png' alt='Logo' style='width:81px;height:112px;'/>
   </a>
 
   <h2 style='font-size: 24px; margin: 20px 0;'>ubuntu VM</h2>

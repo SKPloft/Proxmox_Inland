@@ -1,36 +1,36 @@
 ## 1. Implementation
-- [ ] 1.1 Add raw-base resolution helpers in `misc/build.func`:
+- [x] 1.1 Add raw-base resolution helpers in `misc/build.func`:
   - Define defaults (provider/owner/repo/ref and default base).
   - Implement helpers to normalize a base (single trailing slash), build a base from provider tuple, parse GitHub/Gitee repo URLs, and apply precedence.
   - Export the resolved `PHS_RAW_BASE` and the selected provider (if exposed), and honor `PHS_SOURCE_TIMEOUT` defaulting to 30.
-- [ ] 1.2 Insert source selection + diagnostics hook in `misc/build.func` before `start()`:
+- [x] 1.2 Insert source selection + diagnostics hook in `misc/build.func` before `start()`:
   - Prompt only for interactive CT flows (skip when `PHS_NONINTERACTIVE=1` or `PHS_SILENT=1`).
   - Use whiptail with timeout (fallback to `read -t`).
   - Run DNS + lightweight access check against `${PHS_RAW_BASE}misc/core.func`; warn and fall back to default base on failure.
-- [ ] 1.3 Replace hardcoded internal raw URLs in shared libs:
+- [x] 1.3 Replace hardcoded internal raw URLs in shared libs:
   - `misc/build.func`: api/core/error_handler/tools.func sources; `FUNCTIONS_FILE_PATH` assignments; install script `lxc-attach` URL; debug `pct exec` source of `misc/install.func`.
   - `misc/core.func`: `silent()` fallback source of `misc/error_handler.func`; `get_header()` header URL.
   - `misc/install.func` and `misc/alpine-install.func`: initial core/error_handler/tools sources; `/usr/bin/update` command string (include `PHS_RAW_BASE`).
-- [ ] 1.4 Update entrypoint scripts to bootstrap `PHS_RAW_BASE` and use it for initial source:
+- [x] 1.4 Update entrypoint scripts to bootstrap `PHS_RAW_BASE` and use it for initial source:
   - `ct/*.sh` → `misc/build.func`
   - `vm/*.sh` → `misc/api.func`
   - `tools/addon/*.sh` and `tools/pve/pve-privilege-converter.sh` → `misc/core.func`, `misc/tools.func`, `misc/error_handler.func`
-- [ ] 1.5 Update internal self-update/cron fetches to use `PHS_RAW_BASE`:
+- [x] 1.5 Update internal self-update/cron fetches to use `PHS_RAW_BASE`:
   - `tools/addon/*.sh` update-mode curl lines.
   - `tools/pve/cron-update-lxcs.sh` cron command for `update-lxcs-cron.sh`.
   - `install/daemonsync-install.sh`, `install/mysql-install.sh`, `install/navidrome-install.sh` internal addon fetches.
-- [ ] 1.6 Frontend source selection:
+- [x] 1.6 Frontend source selection:
   - `frontend/src/app/scripts/_components/script-items/install-command.tsx`: replace GitHub/Gitea tabs with unified source config (provider/owner/repo/ref, repo URL, raw base); emit `PHS_NONINTERACTIVE=1` and the relevant `PHS_*` parameters in commands.
   - `frontend/src/app/scripts/_components/script-items/buttons.tsx`: build install/update/source links using the selected base instead of hardcoded GitHub raw.
   - Add a shared helper for base derivation if needed.
-- [ ] 1.7 Docs & JSON updates for command examples (internal-only; keep third-party URLs unchanged):
+- [x] 1.7 Docs & JSON updates for command examples (internal-only; keep third-party URLs unchanged):
   - `README.md` install command.
   - `docs/DEV_MODE.md`, `docs/guides/UNATTENDED_DEPLOYMENTS.md`.
   - `docs/contribution/CONTRIBUTING.md`, `docs/contribution/HELPER_FUNCTIONS.md`, `docs/contribution/USER_SUBMITTED_GUIDES.md`, `docs/contribution/CODE-AUDIT.md`.
   - `docs/contribution/templates_ct/AppName.sh`, `docs/contribution/templates_ct/AppName.md`.
   - `tools/copy-data/README.md`.
   - `frontend/public/json/cron-update-lxcs.json` and any other JSON entries that embed internal raw URLs.
-- [ ] 1.8 Remove `.github/workflows/push-to-gitea.yaml` and scrub mirror-specific UI copy.
+- [x] 1.8 Remove `.github/workflows/push-to-gitea.yaml` and scrub mirror-specific UI copy.
 
 ## 2. Validation
 - [ ] 2.1 Run `openspec validate add-script-source-selection --strict` locally.

@@ -81,9 +81,16 @@ git clone https://github.com/yourUserName/ForkName
 git switch -c your-feature-branch
 ```
 
-### 4. Change paths in build.func install.func and AppName.sh
+### 4. Configure script source for your branch
 
-To be able to develop from your own branch you need to change `https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main` to `https://raw.githubusercontent.com/[USER]/[REPOSITORY]/refs/heads/[BRANCH]`. You need to make this change atleast in misc/build.func misc/install.func and in your ct/AppName.sh. This change is only for testing. Before opening a Pull Request you should change this line change all this back to point to `https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main`.
+To develop from your own branch, set the script source environment variables instead of hardcoding URLs in `misc/build.func`, `misc/install.func`, or `ct/AppName.sh`. For example:
+
+```bash
+PHS_NONINTERACTIVE=1 PHS_RAW_BASE="https://raw.githubusercontent.com/[USER]/[REPOSITORY]/refs/heads/[BRANCH]/" \
+  bash -c "$(curl -fsSL https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/ct/AppName.sh)"
+```
+
+This change is only for testing. Before opening a Pull Request, remove any temporary overrides and avoid committing hardcoded source changes.
 
 ### 4. Commit changes (without build.func and install.func!)
 

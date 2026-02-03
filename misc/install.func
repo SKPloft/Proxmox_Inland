@@ -27,13 +27,16 @@
 # SECTION 1: INITIALIZATION
 # ==============================================================================
 
+PHS_RAW_BASE="${PHS_RAW_BASE:-https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/}"
+PHS_RAW_BASE="${PHS_RAW_BASE%/}/"
+
 if ! command -v curl >/dev/null 2>&1; then
   printf "\r\e[2K%b" '\033[93m Setup Source \033[m' >&2
   apt update >/dev/null 2>&1
   apt install -y curl >/dev/null 2>&1
 fi
-source <(curl -fsSL https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/misc/core.func)
-source <(curl -fsSL https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/misc/error_handler.func)
+source <(curl -fsSL "${PHS_RAW_BASE}misc/core.func")
+source <(curl -fsSL "${PHS_RAW_BASE}misc/error_handler.func")
 load_functions
 catch_errors
 
@@ -207,7 +210,7 @@ EOF
   rm -rf /usr/lib/python3.*/EXTERNALLY-MANAGED
   msg_ok "Updated Container OS"
 
-  source <(curl -fsSL https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/misc/tools.func)
+  source <(curl -fsSL "${PHS_RAW_BASE}misc/tools.func")
 }
 
 # ==============================================================================
@@ -277,7 +280,7 @@ EOF
     systemctl restart $(basename $(dirname $GETTY_OVERRIDE) | sed 's/\.d//')
     msg_ok "Customized Container"
   fi
-  echo "bash -c \"\$(curl -fsSL https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/ct/${app}.sh)\"" >/usr/bin/update
+  echo "PHS_RAW_BASE='${PHS_RAW_BASE}' bash -c \"\$(curl -fsSL ${PHS_RAW_BASE}ct/${app}.sh)\"" >/usr/bin/update
   chmod +x /usr/bin/update
 
   if [[ -n "${SSH_AUTHORIZED_KEY}" ]]; then
