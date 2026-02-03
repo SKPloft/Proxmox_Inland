@@ -1,12 +1,16 @@
 ## 1. Implementation
-- [ ] 1.1 Add repo-source configuration parsing/normalization and diagnostics helpers in shared functions.
-- [ ] 1.2 Integrate prompts (timeout 30s default) before `start()` and honor non-interactive parameters.
-- [ ] 1.3 Replace internal repo curl/wget/source usages with the base endpoint variable (exclude license/docs/comment-only lines).
-- [ ] 1.4 Update frontend install-command UI to use a single base endpoint and emit non-interactive parameters.
-- [ ] 1.5 Remove the Gitea sync workflow and any mirror-specific UI messaging.
-- [ ] 1.6 Document the new parameters and default behavior.
+- [ ] 1.1 Add source selection normalization helpers (parse `PHS_RAW_BASE` / `PHS_REPO_URL` / tuple, apply precedence, normalize trailing slash) and expose `PHS_RAW_BASE` + selected provider.
+- [ ] 1.2 Integrate selection + diagnostics in build.func start flow (prompt with timeout, skip in non-interactive or `PHS_SILENT`, validate base with DNS + lightweight access check, fall back on failure).
+- [ ] 1.3 Update shared misc libs and internal fetch points to use `PHS_RAW_BASE` (`build.func`, `install.func`, `alpine-install.func`, `api.func`, `core.func` header fetches, install script launch points).
+- [ ] 1.4 Update entrypoint scripts to honor `PHS_RAW_BASE` for internal sourcing (`ct/*.sh` -> `misc/build.func`, `vm/*.sh` -> `misc/api.func`, `tools/**/*.sh` -> `misc/core/tools/error_handler`) and update self-update commands to use `PHS_RAW_BASE` (tools/addon update fetches, `/usr/bin/update` in install/alpine).
+- [ ] 1.5 Update frontend UI: replace GitHub/Gitea tabs with a single source config, emit `PHS_*` params in install commands, and update source links (buttons) to use the selected base.
+- [ ] 1.6 Remove the Gitea sync workflow and mirror-specific UI copy.
+- [ ] 1.7 Document the new parameters and defaults in docs (build.func env var reference, configuration reference, contribution templates/guides).
+- [ ] 1.8 Update docs and JSON command examples that embed raw URLs to include the new `PHS_*` parameters.
 
 ## 2. Validation
-- [ ] 2.1 Run a sample CT script with defaults (interactive) and confirm no prompt timeout issues.
-- [ ] 2.2 Run a sample CT script with non-interactive parameters (e.g., env vars) and confirm no prompts.
-- [ ] 2.3 Verify DNS/accessibility failure path displays the manual-check warning.
+- [ ] 2.1 Run a CT script interactively and confirm the prompt/timeout uses the default base and diagnostics fallback works.
+- [ ] 2.2 Run a CT script with non-interactive parameters (`PHS_NONINTERACTIVE=1` and `PHS_REPO_*` or `PHS_RAW_BASE`) and confirm no prompt.
+- [ ] 2.3 Run a VM or tools script with `PHS_RAW_BASE` override and confirm it sources `misc/api.func` or `misc/core.func` from the selected base.
+- [ ] 2.4 Verify UI-generated command includes `PHS_*` parameters and source links match the selection.
+- [ ] 2.5 Spot-check doc/JSON command examples to ensure they include the new `PHS_*` parameters.

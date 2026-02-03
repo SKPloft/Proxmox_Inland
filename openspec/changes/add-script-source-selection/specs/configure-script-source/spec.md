@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Source Selection Inputs
-The system SHALL accept script source configuration as either (provider, owner, repo, ref) or a full repo URL for supported providers (GitHub, Gitee) and derive a canonical base raw-content endpoint.
+The system SHALL accept script source configuration as either a direct raw base (`PHS_RAW_BASE`), a full repo URL (`PHS_REPO_URL`), or a provider tuple (`PHS_REPO_PROVIDER`, `PHS_REPO_OWNER`, `PHS_REPO_NAME`, `PHS_REPO_REF`) for supported providers (GitHub, Gitee), and derive a canonical base raw-content endpoint.
 
 #### Scenario: Provider tuple input
 - **WHEN** the user provides provider, owner, repo, and ref
@@ -11,8 +11,16 @@ The system SHALL accept script source configuration as either (provider, owner, 
 - **WHEN** the user provides a supported full repository URL
 - **THEN** the system parses it and derives the canonical base endpoint
 
+#### Scenario: Raw base override
+- **WHEN** `PHS_RAW_BASE` is provided
+- **THEN** the system uses it directly without further parsing
+
+#### Scenario: Input precedence
+- **WHEN** `PHS_RAW_BASE` and provider tuple inputs are both set
+- **THEN** `PHS_RAW_BASE` takes precedence
+
 ### Requirement: Defaults and Prompting
-The system SHALL default to the current repository base when no explicit source is provided and SHALL prompt for source selection before `start()` in interactive CT scripts. The prompt MUST support a configurable timeout with a default of 30 seconds; on timeout, the system MUST use the default base.
+The system SHALL default to the current repository base when no explicit source is provided and SHALL prompt for source selection before `start()` in interactive CT scripts. The prompt MUST support a configurable timeout with a default of 30 seconds; on timeout, the system MUST use the default base. The system MUST skip prompts when `PHS_NONINTERACTIVE=1` or `PHS_SILENT=1`.
 
 #### Scenario: Prompt timeout
 - **WHEN** no source parameters are provided and the prompt times out
@@ -21,6 +29,10 @@ The system SHALL default to the current repository base when no explicit source 
 #### Scenario: Non-interactive execution
 - **WHEN** non-interactive parameters are provided
 - **THEN** the system MUST skip prompts and use the provided source values
+
+#### Scenario: Silent mode skip
+- **WHEN** `PHS_SILENT=1`
+- **THEN** the system MUST skip prompts and use the provided or default base endpoint
 
 ### Requirement: Source Diagnostics
 The system SHALL run DNS/accessibility diagnostics immediately after source selection using the existing DNS resolution checks (unchanged) and a lightweight raw-file access check. If diagnostics fail, the system MUST warn the user and fall back to the default base endpoint.
@@ -34,7 +46,15 @@ The system SHALL run DNS/accessibility diagnostics immediately after source sele
 - **THEN** the system continues without warning
 
 ### Requirement: Internal Downloads Use the Base Endpoint
-All internal repo download commands (curl/wget/source) SHALL use the configured base raw endpoint. Third‑party URLs and non-command references (license links, documentation examples, comments) MUST remain unchanged.
+All internal repo download commands (curl/wget/source) that reference repository paths (`misc/`, `ct/`, `vm/`, `install/`, `tools/`, `headers/`) SHALL use the configured base raw endpoint. Third-party URLs MUST remain unchanged. Comment-only references should not be mass-updated except where documentation explicitly describes the new parameters.
+
+#### Scenario: Entry-point source
+- **WHEN** a ct or vm script sources `misc/build.func` or `misc/api.func`
+- **THEN** it uses the configured base endpoint plus the internal path
+
+#### Scenario: Internal self-update fetch
+- **WHEN** a tool or addon uses an internal update command (for example, re-fetching itself)
+- **THEN** it uses the configured base endpoint plus the internal path
 
 #### Scenario: Internal file fetch
 - **WHEN** a script fetches an internal file such as `misc/core.func`
