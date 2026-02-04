@@ -19,23 +19,9 @@
   - `tools/addon/*.sh` update-mode curl lines.
   - `tools/pve/cron-update-lxcs.sh` cron command for `update-lxcs-cron.sh`.
   - `install/daemonsync-install.sh`, `install/mysql-install.sh`, `install/navidrome-install.sh` internal addon fetches.
-- [x] 1.6 Frontend source selection:
-  - `frontend/src/app/scripts/_components/script-items/install-command.tsx`: replace GitHub/Gitea tabs with unified source config (provider/owner/repo/ref, repo URL, raw base); emit `PHS_NONINTERACTIVE=1` and the relevant `PHS_*` parameters in commands.
-  - `frontend/src/app/scripts/_components/script-items/buttons.tsx`: build install/update/source links using the selected base instead of hardcoded GitHub raw.
-  - Add a shared helper for base derivation if needed.
-- [x] 1.7 Docs & JSON updates for command examples (internal-only; keep third-party URLs unchanged):
-  - `README.md` install command.
-  - `docs/DEV_MODE.md`, `docs/guides/UNATTENDED_DEPLOYMENTS.md`.
-  - `docs/contribution/CONTRIBUTING.md`, `docs/contribution/HELPER_FUNCTIONS.md`, `docs/contribution/USER_SUBMITTED_GUIDES.md`, `docs/contribution/CODE-AUDIT.md`.
-  - `docs/contribution/templates_ct/AppName.sh`, `docs/contribution/templates_ct/AppName.md`.
-  - `tools/copy-data/README.md`.
-  - `frontend/public/json/cron-update-lxcs.json` and any other JSON entries that embed internal raw URLs.
-- [x] 1.8 Remove `.github/workflows/push-to-gitea.yaml` and scrub mirror-specific UI copy.
 
 ## 2. Validation
 - [ ] 2.1 Run `openspec validate add-script-source-selection --strict` locally.
 - [ ] 2.2 Run a CT script interactively on the Proxmox VE host and confirm the prompt/timeout uses the default base and diagnostics fallback works.
 - [ ] 2.3 Run a CT script with non-interactive parameters (`PHS_NONINTERACTIVE=1` and `PHS_REPO_*` or `PHS_RAW_BASE`) on the Proxmox VE host and confirm no prompt.
 - [ ] 2.4 Run a VM or tools script with `PHS_RAW_BASE` override on the Proxmox VE host and confirm it sources `misc/api.func` or `misc/core.func` from the selected base.
-- [ ] 2.5 Verify UI-generated command includes `PHS_*` parameters and source links match the selection.
-- [ ] 2.6 Spot-check doc/JSON command examples to ensure they include the new `PHS_*` parameters.
