@@ -141,7 +141,7 @@ The fastest way to get started:
 Install a convenient script manager directly in your Proxmox UI:
 
 ```bash
-bash -c "$(curl -fsSL https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/ct/pve-scripts-local.sh)"
+PHS_NONINTERACTIVE=1 PHS_RAW_BASE="https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/" bash -c "$(curl -fsSL https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/ct/pve-scripts-local.sh)"
 ```
 
 This adds a menu to your Proxmox interface for easy script access without visiting the website.

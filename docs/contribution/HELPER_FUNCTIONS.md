@@ -573,7 +573,9 @@ cleanup_lxc
 
 ```bash
 #!/usr/bin/env bash
-source <(curl -fsSL https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/misc/build.func)
+PHS_RAW_BASE="${PHS_RAW_BASE:-https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/}"
+PHS_RAW_BASE="${PHS_RAW_BASE%/}/"
+source <(curl -fsSL ${PHS_RAW_BASE}misc/build.func)
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: YourUsername
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
