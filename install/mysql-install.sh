@@ -63,7 +63,7 @@ msg_ok "MySQL Server configured"
 
 read -r -p "${TAB3}Would you like to add PhpMyAdmin? <y/N> " prompt
 if [[ ${prompt,,} =~ ^(y|yes)$ ]]; then
-  bash -c "$(curl -fsSL https://gitee.com/gitdumpkpppp/proxmoxve_inland/raw/main/tools/addon/phpmyadmin.sh)"
+  PHS_RAW_BASE="${PHS_RAW_BASE}" bash -c "$(curl -fsSL ${PHS_RAW_BASE}tools/addon/phpmyadmin.sh)"
 fi
 
 msg_info "Start Service"
